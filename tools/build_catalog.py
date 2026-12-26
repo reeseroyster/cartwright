@@ -33,6 +33,10 @@ def request(url, headers=None, tries=5):
         try:
             r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})}), timeout=120)
             data = r.read()
+            # The Wayback Machine passes on pages the way they were captured,
+            # compressed ones included, whether or not anyone asked for that.
+            if data[:2] == b"\x1f\x8b" and not url.endswith(".gz"):
+                data = gzip.decompress(data)
             last[host] = time.time()
             return r, data
         except urllib.error.HTTPError as e:

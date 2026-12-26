@@ -114,11 +114,15 @@ def metroid():
     base = "https://metroidconstruction.com/"
     for f in glob.glob(os.path.join(CACHE, "metroid", "[0-9]*.html")):
         i = os.path.basename(f)[:-5]
-        s = open(f, encoding="utf8", errors="replace").read()
+        raw = open(f, "rb").read()
+        s = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf8", "replace")
         m = re.search(r'underboxA fonttypeB">\s*(.*?)\s*<tr>', s, re.S)
         g = re.search(r'<b>Game:</b> <img src="images/site/(\w+)\.png"', s)
         d = re.search(r'<b>Download:</b>\s*<a href="(download\.php[^"]*)">(.*?)</a>(?:.*?\(([\d,]+) downloads\))?', s, re.S)
-        if not m or not g or g[1] not in METROID or not d or not plain(m[1]):
+        if g and g[1] not in METROID:
+            continue  # Metroid Prime, for consoles without a cartridge.
+        if not m or not g or not d or not plain(m[1]):
+            print("  unreadable:", f)
             continue
         def field(name):
             x = re.search(rf"<b>{name}:</b>\s*(.*?)\s*(?:<acronym|</div>|<br>)", s, re.S)
