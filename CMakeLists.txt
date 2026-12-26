@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(cartwright VERSION 0.1.0 LANGUAGES C CXX)
+project(cartwright VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,11 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 find_package(ZLIB REQUIRED)
-find_package(LibLZMA REQUIRED)
+if(ANDROID)
+  include(android/dependencies.cmake)
+else()
+  find_package(LibLZMA REQUIRED)
+endif()
 
 # The patch engine: no Qt, so every platform shares it.
 add_library(patchcore STATIC src/core/patch.cpp src/core/rom.cpp src/core/xdelta_bridge.c third_party/xdelta3/xdelta3.c)
@@ -24,6 +28,9 @@ target_compile_options(patchcore PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra
 
 include(app.cmake OPTIONAL)
 
+if(ANDROID)
+  return()
+endif()
 enable_testing()
 add_executable(core_tests tests/core_tests.cpp)
 target_link_libraries(core_tests PRIVATE patchcore)

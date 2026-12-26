@@ -164,13 +164,13 @@ FocusScope {
                     Flow {
                         width: parent.width; spacing: 8
                         PillButton { primary: true; tall: 40; glyph: "chip"; text: "Choose ROM"; onClicked: files.rom(root.info.gameId) }
-                        PillButton { tall: 40; glyph: "folder"; text: "Open folder"; onClicked: app.openFolder(app.romFolder) }
+                        PillButton { visible: !app.phone; tall: 40; glyph: "folder"; text: "Open folder"; onClicked: app.openFolder(app.romFolder) }
                     }
                 }
                 Panel {
                     visible: root.job.phase === "browser"
                     Label { width: parent.width; color: Theme.text; font.weight: Font.ExtraBold; text: root.job.text || "" }
-                    Label { width: parent.width; text: "Open the page and press its download link. Cartwright watches your Downloads folder and patches the file as soon as it arrives." }
+                    Label { width: parent.width; text: "Open the page and press its download link. " + (app.phone ? "Then come back here, and Cartwright patches the file it finds in Downloads." : "Cartwright watches your Downloads folder and patches the file as soon as it arrives.") + "" }
                     Flow {
                         width: parent.width; spacing: 8
                         PillButton { primary: true; tall: 40; glyph: "globe"; text: "Open the page"; onClicked: app.openPage(root.job.page) }
@@ -209,13 +209,13 @@ FocusScope {
                     width: parent.width
                     spacing: 8
                     PillButton { id: page; visible: !!root.info.page; tall: 40; glyph: "globe"; text: root.info.source || ""; onClicked: app.openPage(root.info.page); KeyNavigation.up: main; KeyNavigation.right: folder.visible ? folder : null }
-                    PillButton { id: folder; visible: root.owned !== undefined; tall: 40; glyph: "folder"; text: "Show file"; onClicked: app.showInFolder(root.hackId); KeyNavigation.up: main; KeyNavigation.right: remove }
+                    PillButton { id: folder; visible: root.owned !== undefined && !app.phone; tall: 40; glyph: "folder"; text: "Show file"; onClicked: app.showInFolder(root.hackId); KeyNavigation.up: main; KeyNavigation.right: remove }
                     PillButton {
                         id: remove
                         property bool sure: false
                         visible: root.owned !== undefined
                         tall: 40; glyph: "trash"; danger: true
-                        text: sure ? "Move to trash?" : "Remove"
+                        text: sure ? (app.phone ? "Delete it?" : "Move to trash?") : "Remove"
                         onClicked: if (sure) { sure = false; app.uninstall(root.hackId); if (!root.info.page) root.close() } else { sure = true; unsure.restart() }
                         KeyNavigation.up: main
                         Timer { id: unsure; interval: 3000; onTriggered: remove.sure = false }

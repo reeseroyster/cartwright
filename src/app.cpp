@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
@@ -14,6 +15,8 @@
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <QtConcurrent>
+
+#include "platform.h"
 
 namespace {
 
@@ -44,7 +47,7 @@ QString safeName(QString s) {
     return s.isEmpty() ? QStringLiteral("Untitled") : s;
 }
 
-QString local(const QUrl &u) { return u.isLocalFile() ? u.toLocalFile() : u.toString(); }
+QString local(const QUrl &u) { return platform::pathOf(u); }
 
 const QHash<QString, QString> kPlatformNames{{"snes", "Super Nintendo"}, {"n64", "Nintendo 64"}, {"nes", "NES"}, {"gb", "Game Boy"},
                                              {"gba", "Game Boy Advance"}, {"genesis", "Genesis"}, {"other", "Other"}};
@@ -63,7 +66,11 @@ App::Paths App::defaultPaths() {
     using S = QStandardPaths;
     return {QStringLiteral(":/catalog.json.gz"), QStringLiteral(":/games.json"),
             S::writableLocation(S::AppConfigLocation), S::writableLocation(S::AppDataLocation), S::writableLocation(S::CacheLocation),
+#ifdef Q_OS_ANDROID
+            platform::storageRoot() + "/Download", platform::storageRoot()};
+#else
             S::writableLocation(S::DownloadLocation), QDir::homePath()};
+#endif
 }
 
 App::App(const Paths &paths, QObject *parent)
@@ -86,8 +93,54 @@ App::App(const Paths &paths, QObject *parent)
     connect(&m_downloadWatch, &QFileSystemWatcher::directoryChanged, &m_downloadSettle, qOverload<>(&QTimer::start));
     // Make the usual ROM folder, so there is somewhere to drop the first one
     // and something to watch. A folder the user chose is theirs to make.
-    if (!m_config.contains("romFolder")) QDir().mkpath(romFolder());
+    m_storage = platform::hasStorage();
+    if (m_storage && !m_config.contains("romFolder")) QDir().mkpath(romFolder());
     rescan();
+    if (auto *gui = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
+        connect(gui, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) { if (s == Qt::ApplicationActive) cameBack(); });
+}
+
+bool App::phone() {
+#ifdef Q_OS_ANDROID
+    return true;
+#else
+    return false;
+#endif
+}
+
+void App::askForStorage() { platform::askForStorage(); }
+
+// Android stops an app the user has left, folder watching included. So look
+// again on return: for the file permission, and for a finished download.
+void App::cameBack() {
+    if (!phone()) return;
+    const bool storage = platform::hasStorage();
+    if (storage != m_storage) {
+        m_storage = storage;
+        if (storage && !m_config.contains("romFolder")) QDir().mkpath(romFolder());
+        emit storageChanged();
+        rescan();
+    }
+    if (!m_waiting.isEmpty()) m_downloadSettle.start();
+}
+
+// A path for a picked file. Files from other apps don't have one on Android,
+// so a ROM is copied next to the others and a patch to the cache.
+QString App::bringIn(const QUrl &file, bool rom) {
+    const QString path = local(file);
+    if (!path.isEmpty()) return path;
+    QFile in(file.toString());
+    const QString name = safeName(QFileInfo(file.toString()).fileName());
+    const QString to = (rom ? romFolder() : m_paths.cache + "/picked") + '/' + name;
+    if (!in.open(QIODevice::ReadOnly) || in.size() > (256ll << 20)) return {};
+    const QByteArray data = in.readAll();
+    if (QFile::exists(to) && rom) {
+        QFile have(to);
+        if (have.open(QIODevice::ReadOnly) && have.readAll() == data) return to;
+        emit said(QStringLiteral("Your ROM folder already has a different file called %1.").arg(name), true);
+        return {};
+    }
+    return writeFile(to, data.constData(), data.size()) ? to : QString();
 }
 
 // ------------------------------------------------------------------ what is shown
@@ -213,6 +266,7 @@ void App::install(const QString &id, int file, const QString &patch, const QStri
     const Hack *h = m_catalog.hack(id);
     const QString phase = m_jobs.value(id).toMap()["phase"].toString();
     if (phase == "download" || phase == "patch") return;
+    if (!m_storage) { platform::askForStorage(); return; }
     if (!h) {
         // Installed from a file earlier: the patch itself was kept.
         const int at = indexOfInstalled(id);
@@ -338,7 +392,7 @@ QString App::gameForPatch(const QUrl &file) const {
 }
 
 void App::installFile(const QUrl &file, const QString &gameId) {
-    QFile f(local(file));
+    QFile f(bringIn(file, false));
     const QFileInfo info(f);
     if (!f.open(QIODevice::ReadOnly) || f.size() > (200ll << 20)) { emit said(QStringLiteral("%1 can't be opened.").arg(info.fileName()), true); return; }
     const QByteArray data = f.readAll();
@@ -445,16 +499,21 @@ void App::play(const QString &id) {
     const QString path = o["path"].toString();
     if (!QFile::exists(path)) { emit said(QStringLiteral("The game file is gone. Install it again."), true); return; }
     const Game *g = m_catalog.game(o["gameId"].toString());
-    const QString command = findEmulator(g ? g->platform : QString());
-    if (command.isEmpty()) {
-        emit said(QStringLiteral("No %1 emulator found. Choose one in Settings.").arg(kPlatformNames.value(g ? g->platform : QStringLiteral("other"))), true);
+    if (!phone()) {
+        const QString command = findEmulator(g ? g->platform : QString());
+        if (command.isEmpty()) {
+            emit said(QStringLiteral("No %1 emulator found. Choose one in Settings.").arg(kPlatformNames.value(g ? g->platform : QStringLiteral("other"))), true);
+            return;
+        }
+        QStringList parts = QProcess::splitCommand(command);
+        const QString program = parts.takeFirst();
+        if (!parts.contains(QStringLiteral("%1"))) parts << QStringLiteral("%1");
+        for (QString &p : parts) if (p == "%1") p = path;
+        if (!QProcess::startDetached(program, parts, QFileInfo(path).path())) { emit said(QStringLiteral("%1 did not start. Check Settings.").arg(program), true); return; }
+    } else if (const QString problem = platform::openInEmulator(path, g ? g->platform : QString()); !problem.isEmpty()) {
+        emit said(problem, true);
         return;
     }
-    QStringList parts = QProcess::splitCommand(command);
-    const QString program = parts.takeFirst();
-    if (!parts.contains(QStringLiteral("%1"))) parts << QStringLiteral("%1");
-    for (QString &p : parts) if (p == "%1") p = path;
-    if (!QProcess::startDetached(program, parts, QFileInfo(path).path())) { emit said(QStringLiteral("%1 did not start. Check Settings.").arg(program), true); return; }
     o["played"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
     o["plays"] = o["plays"].toInt() + 1;
     m_library.move(at, 0);
@@ -470,13 +529,13 @@ void App::uninstall(const QString &id) {
     const int at = indexOfInstalled(id);
     if (at < 0) return;
     const QString path = m_library[at]["path"].toString(), title = m_library[at]["title"].toString();
-    // To the trash, next to the save files an emulator may have left there.
-    if (QFile::exists(path) && !QFile::moveToTrash(path)) { emit said(QStringLiteral("%1 could not be removed.").arg(path), true); return; }
+    // To the trash, or gone where there is none. Emulators' saves stay put.
+    if (QFile::exists(path) && !(phone() ? QFile::remove(path) : QFile::moveToTrash(path))) { emit said(QStringLiteral("%1 could not be removed.").arg(path), true); return; }
     m_library.removeAt(at);
     saveLibrary();
     emit libraryChanged();
     emit gamesChanged();
-    emit said(QStringLiteral("%1 was moved to the trash.").arg(title), false);
+    emit said((phone() ? QStringLiteral("%1 was deleted.") : QStringLiteral("%1 was moved to the trash.")).arg(title), false);
 }
 
 // ------------------------------------------------------------------ settings, ROMs and custom games
@@ -530,7 +589,7 @@ void App::watchRoms() {
 
 QVariantMap App::describeRom(const QUrl &file) const {
     FoundRom r;
-    if (!RomLibrary::inspect(local(file), &r)) return {};
+    if (!RomLibrary::inspect(const_cast<App *>(this)->bringIn(file, true), &r)) return {};
     const auto [game, name] = m_catalog.identify(r.crc);
     const Game *g = m_catalog.game(game);
     return {{"crc", r.crc.toUpper()}, {"platform", r.platform}, {"name", name}, {"title", g ? g->title : QFileInfo(r.path).completeBaseName()}, {"gameId", game}};
@@ -539,7 +598,7 @@ QVariantMap App::describeRom(const QUrl &file) const {
 void App::assignRom(const QString &gameId, const QUrl &file) {
     const Game *g = m_catalog.game(gameId);
     FoundRom r;
-    if (!g || !RomLibrary::inspect(local(file), &r)) { emit said(QStringLiteral("That file is not a ROM."), true); return; }
+    if (!g || !RomLibrary::inspect(bringIn(file, true), &r)) { emit said(QStringLiteral("That file is not a ROM."), true); return; }
     const auto [game, name] = m_catalog.identify(r.crc);
     QJsonObject roms = m_config["roms"].toObject();
     roms[gameId] = r.path;
@@ -569,7 +628,7 @@ void App::loadCustomGames() {
 QString App::addGame(const QString &title, const QString &platform, const QUrl &rom, const QString &from, const QString &to) {
     const QString name = title.simplified();
     FoundRom r;
-    if (name.isEmpty() || !RomLibrary::inspect(local(rom), &r)) { emit said(QStringLiteral("A game needs a name and a ROM."), true); return {}; }
+    if (name.isEmpty() || !RomLibrary::inspect(bringIn(rom, true), &r)) { emit said(QStringLiteral("A game needs a name and a ROM."), true); return {}; }
     static const QRegularExpression junk(QStringLiteral("[^a-z0-9]+"));
     QString id = "custom-" + QString(name).toLower().replace(junk, "-");
     for (int n = 2; m_catalog.game(id); ++n) id = "custom-" + QString(name).toLower().replace(junk, "-") + QString::number(n);

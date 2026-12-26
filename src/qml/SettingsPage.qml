@@ -41,7 +41,7 @@ FocusScope {
                 Flow {
                     width: parent.width; spacing: 8
                     PillButton { tall: 40; glyph: "folder"; text: "Change folder"; onClicked: files.folder(url => app.setRomFolder(url)) }
-                    PillButton { tall: 40; text: "Open folder"; onClicked: app.openFolder(app.romFolder) }
+                    PillButton { visible: !app.phone; tall: 40; text: "Open folder"; onClicked: app.openFolder(app.romFolder) }
                     PillButton { tall: 40; glyph: "refresh"; text: app.scanning ? "Looking" : "Look again"; enabled: !app.scanning; onClicked: app.rescan() }
                 }
                 Flow {
@@ -81,11 +81,18 @@ FocusScope {
                 Flow {
                     width: parent.width; spacing: 8
                     PillButton { tall: 40; glyph: "folder"; text: "Change folder"; onClicked: files.folder(url => app.setGameFolder(url)) }
-                    PillButton { tall: 40; text: "Open folder"; onClicked: app.openFolder(app.gameFolder) }
+                    PillButton { visible: !app.phone; tall: 40; text: "Open folder"; onClicked: app.openFolder(app.gameFolder) }
                 }
             }
 
             Card {
+                visible: app.phone
+                Title { text: "Emulators" }
+                Note { width: parent.width; text: "Play opens the game in Snes9x EX+, M64Plus FZ, Lemuroid or RetroArch if you have one, and otherwise asks Android which app to use." }
+            }
+
+            Card {
+                visible: !app.phone
                 Title { text: "Emulators" }
                 Note { width: parent.width; text: "Leave these empty to use an emulator Cartwright finds by itself. %1 stands for the game." }
                 Repeater {

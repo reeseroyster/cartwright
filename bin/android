@@ -1,0 +1,24 @@
+#!/bin/bash
+# Builds the Android app: bin/android [abi], arm64-v8a unless told otherwise.
+# Needs Qt for Android in ~/Qt (see docs/android.md) and the Android SDK.
+set -e
+cd "$(dirname "$0")/.."
+abi=${1:-arm64-v8a}
+qt=${QT_ROOT:-$HOME/Qt/6.12.1}
+export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}
+# The SDK's CMake: the newest desktop ones look for C++ modules on the host.
+export PATH=$(ls -d "$ANDROID_SDK_ROOT"/cmake/*/bin | tail -1):$PATH
+kit=$qt/android_${abi//-/_}
+"$kit/bin/qt-cmake" -S . -B "build-$abi" -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH="$qt/gcc_64" \
+  -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$(ls -d "$ANDROID_SDK_ROOT"/ndk/* | tail -1)" -DANDROID_ABI="$abi" >/dev/null
+cmake --build "build-$abi" --target apk
+
+# Android only updates an app in place when the key stays the same, so keep
+# this keystore safe. It is not in the repository.
+key=${CARTWRIGHT_KEYSTORE:-$HOME/.android/cartwright.keystore}
+tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | tail -1)
+version=$(sed -n 's/^project(cartwright VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+out=build-$abi/cartwright-$version-$abi.apk
+"$tools/zipalign" -f -P 16 4 "build-$abi/android-build/build/outputs/apk/release/android-build-release-unsigned.apk" "$out"
+"$tools/apksigner" sign --ks "$key" --ks-pass "file:${key%.keystore}.pass" "$out"
+echo "$out"

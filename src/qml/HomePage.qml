@@ -30,6 +30,24 @@ FocusScope {
             topPadding: Theme.compact ? 20 : 34
             spacing: Theme.compact ? 20 : 26
 
+            Rectangle {
+                visible: !app.storageReady
+                x: Theme.edge
+                width: parent.width - Theme.edge * 2
+                height: ask.height + 32
+                radius: 22
+                color: Theme.alpha(Theme.from, 0.2)
+                border { width: 1; color: Theme.alpha(Theme.from, 0.6) }
+                Column {
+                    id: ask
+                    x: 18; y: 16; width: parent.width - 36
+                    spacing: 10
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: "Allow file access to install hacks"; color: Theme.text; font { family: "Nunito"; pixelSize: 17; weight: Font.ExtraBold } }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: "Cartwright reads your ROMs from " + app.romFolder + " and puts finished games next to them, where emulators can open them."; color: Theme.soft; font { family: "Nunito"; pixelSize: 14; weight: Font.DemiBold } }
+                    PillButton { primary: true; tall: 42; text: "Allow"; onClicked: app.askForStorage() }
+                }
+            }
+
             // The game under the cursor.
             Item {
                 width: parent.width

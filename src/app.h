@@ -35,6 +35,8 @@ class App : public QObject {
     Q_PROPERTY(QString lastCheck READ lastCheck NOTIFY checkingChanged)
     Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY waitingChanged)
     Q_PROPERTY(HackModel *browse READ browse CONSTANT)
+    Q_PROPERTY(bool storageReady READ storageReady NOTIFY storageChanged)
+    Q_PROPERTY(bool phone READ phone CONSTANT)
 public:
     struct Paths { QString catalog, looks, config, data, cache, downloads, home; };
     static Paths defaultPaths();
@@ -58,6 +60,8 @@ public:
     QString lastCheck() const { return m_config["lastCheck"].toString(); }
     QString waitingFor() const { return m_waiting; }
     HackModel *browse() { return &m_browse; }
+    bool storageReady() const { return m_storage; }
+    static bool phone();
 
     Q_INVOKABLE QVariantMap hack(const QString &id) const;
     Q_INVOKABLE QVariantList shelf(const QString &kind, const QString &gameId, int count) const;
@@ -89,6 +93,7 @@ public:
     Q_INVOKABLE void clearPictures();
 
     Q_INVOKABLE void rescan();
+    Q_INVOKABLE void askForStorage();
     Q_INVOKABLE void checkForNew();
 
     const Catalog &catalog() const { return m_catalog; }
@@ -102,6 +107,7 @@ signals:
     void scanningChanged();
     void checkingChanged();
     void waitingChanged();
+    void storageChanged();
     void said(const QString &message, bool problem);
     void finished(const QString &id, bool ok);
 
@@ -114,6 +120,8 @@ private:
     void failed(const QString &id, const QString &why, const QVariantMap &extra = {});
     void waitForBrowser(const Request &r, const QString &message);
     void lookInDownloads();
+    void cameBack();
+    QString bringIn(const QUrl &file, bool rom);
     void loadCustomGames();
     void saveConfig();
     void saveLibrary();
@@ -138,6 +146,7 @@ private:
     QString m_waiting;
     Request m_waitingRequest;
     QHash<QString, qint64> m_downloadsBefore, m_downloadSizes;
+    bool m_storage = true;
     bool m_scanning = false, m_scanAgain = false, m_checking = false;
     QJsonArray m_newHacks;
 };

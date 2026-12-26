@@ -59,6 +59,8 @@ ApplicationWindow {
     Shortcut { sequences: ["/", "Ctrl+F"]; enabled: !win.typing && !win.covered; onActivated: { win.go(1); browse.search() } }
     Shortcut { sequence: "?"; enabled: !win.typing; onActivated: help.open() }
     Shortcut { sequences: ["Escape", "Back"]; enabled: detail.open && !win.typing; onActivated: detail.close() }
+    // Back from another page goes Home first. On Home it leaves the app.
+    Shortcut { sequence: "Back"; enabled: !win.covered && win.page > 0; onActivated: win.go(0) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut { sequence: "Q"; enabled: !win.typing && !win.covered; onActivated: Qt.quit() }
 
