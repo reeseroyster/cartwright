@@ -1,8 +1,18 @@
 # Cartwright
 
-Browse thousands of romhacks, press one button, play. For Super Nintendo and Nintendo 64, on Linux, with Android to follow.
+**Browse thousands of romhacks, press one button, play.** For Super Nintendo and Nintendo 64, on Linux, with Android to follow.
 
 You bring one clean ROM per game. Cartwright recognizes it by its contents, downloads the patch you pick, checks it, and makes the finished game. It contains no ROMs and never links to any.
+
+<img width="800" alt="Cartwright: home page with game tiles, installed hacks and the Hall of Fame" src="docs/images/home.webp" />
+
+Browsing hacks, a hack's page, and the library of finished games:
+
+<img width="265" alt="Cartwright: browsing Super Metroid hacks" src="docs/images/browse.webp" /> <img width="265" alt="Cartwright: the page for Metroid Super Zero Mission, with screenshots and a Play button" src="docs/images/detail.webp" /> <img width="265" alt="Cartwright: the library of installed games" src="docs/images/library.webp" />
+
+Settings and the keyboard shortcut sheet:
+
+<img width="265" alt="Cartwright: settings for ROM folders, finished games and emulators" src="docs/images/settings.webp" /> <img width="265" alt="Cartwright: keyboard shortcuts" src="docs/images/keys.webp" />
 
 ## Use it
 
@@ -23,6 +33,10 @@ To install a patch you already have, drop the file on the window. To use a game 
 | Controller | A opens, B goes back, Y searches, shoulders switch page |
 
 There is a command line too: `cartwright search <words>`, `cartwright install <id>`, `cartwright roms`, `cartwright check`.
+
+Narrow windows switch to a two-column layout:
+
+<img width="240" alt="Cartwright: two-column layout in a narrow window" src="docs/images/narrow.webp" />
 
 ## How it treats the fansites
 
@@ -66,6 +80,8 @@ IPS, BPS, UPS, xdelta (VCDIFF), APS and PPF, alone or inside ZIP, 7z or RAR.
 
 `tests/crosscheck.sh` compares the engine with Flips and xdelta3. `tests/look.sh out.png "browse=snes-super-metroid"` photographs the window without a display.
 
+For Android, `bin/android [abi]` builds the app with Qt for Android and the Android SDK. `docs/android.md` covers the kit setup and what the port still needs.
+
 ### Rebuilding the index
 
     tools/build_catalog.py fetch     # hours, on purpose; stop and resume any time
@@ -80,5 +96,7 @@ Responses are kept in `.cache/`. Delete one source's folder there to refresh it.
     src/qml/       the interface
     tools/         the indexer
     docs/android.md
+
+## License
 
 Code is MIT. xdelta3 is Apache 2.0 (`third_party/xdelta3/LICENSE`), Nunito is OFL (`src/fonts/OFL.txt`). Hacks, descriptions and screenshots belong to their authors. Not affiliated with Nintendo or any of the sites above.
