@@ -230,6 +230,7 @@ def main():
             votes[g][c] += 1
         twin = seen.get((g, key(hack["t"])))
         if twin:
+            twin["c"] = max(twin.get("c", 0), hack.get("c", 0))
             # The same hack from its home site. Keep that entry, and give it the
             # archived patch when the home site needs a browser to download.
             if twin["p"][0].get("web") and not hack["p"][0].get("web"):
