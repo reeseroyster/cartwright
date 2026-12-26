@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cartwright
+Comment=Browse, patch and play romhacks
+Exec=cartwright %U
+Icon=cartwright
+Categories=Game;
+Keywords=romhack;patch;snes;ips;bps;rom;
+StartupWMClass=cartwright

@@ -1,0 +1,17 @@
+[
+  {"id": "snes-super-mario-world", "short": "Mario World", "icon": "cape", "from": "#ff9d3d", "to": "#e0326a"},
+  {"id": "snes-super-metroid", "short": "Super Metroid", "icon": "visor", "from": "#ff7a45", "to": "#7a1fd1"},
+  {"id": "snes-the-legend-of-zelda-a-link-to-the-past", "short": "Link to the Past", "icon": "sword", "from": "#3ddc97", "to": "#0b6e7f"},
+  {"id": "snes-kirby-super-star", "short": "Kirby Super Star", "icon": "star", "from": "#ff8fc7", "to": "#b03ce0"},
+  {"id": "n64-super-mario-64", "short": "Mario 64", "icon": "power", "from": "#ffcf3f", "to": "#e2452e"},
+  {"id": "n64-the-legend-of-zelda-ocarina-of-time", "short": "Ocarina of Time", "icon": "ocarina", "from": "#5fd4ff", "to": "#2447c9"},
+  {"id": "n64-the-legend-of-zelda-majora-s-mask", "short": "Majora's Mask", "icon": "moon", "from": "#b86bff", "to": "#3b1a8f"},
+  {"id": "snes-super-mario-world-2-yoshi-s-island", "short": "Yoshi's Island", "icon": "egg", "from": "#9be15d", "to": "#1f9d6b"},
+  {"id": "snes-donkey-kong-country", "short": "Donkey Kong Country", "icon": "leaf", "from": "#e6b04a", "to": "#7a3b12"},
+  {"id": "snes-super-mario-kart", "short": "Mario Kart", "icon": "flag", "from": "#5ad1ff", "to": "#3355e0"},
+  {"id": "snes-final-fantasy-iii", "short": "Final Fantasy III", "icon": "crystal", "from": "#8ab6ff", "to": "#4a2bb5"},
+  {"id": "snes-chrono-trigger", "short": "Chrono Trigger", "icon": "clock", "from": "#ff8552", "to": "#8c1c4b"},
+  {"id": "snes-earthbound", "short": "EarthBound", "icon": "planet", "from": "#ff6b6b", "to": "#5b2be0"},
+  {"id": "snes-mega-man-x", "short": "Mega Man X", "icon": "bolt", "from": "#45c4ff", "to": "#1546c0"},
+  {"id": "snes-super-mario-rpg-legend-of-the-seven-stars", "short": "Mario RPG", "icon": "stars", "from": "#ffd25e", "to": "#d0467c"}
+]
